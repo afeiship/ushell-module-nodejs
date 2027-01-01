@@ -22,6 +22,41 @@ alias nrcip1='proxy npm run release -- --no-increment --ci --npm.skipChecks'
 alias nrcip='proxy npm run release -- --ci --npm.skipChecks'
 alias nrp='npm run publish'
 
+# release: auto detect increment vs publish-as-is (local check only, no network)
+# - current package.json version already has a git tag -> increment version
+# - otherwise (e.g. first publish of 1.0.0)            -> publish as-is (--no-increment)
+# usage: nrc [extra release-it args, e.g. --dry-run]
+nrc() {
+  local version
+  version=$(awk '
+    {
+      if (depth == 1 && $0 ~ /^[ \t]*"version"[ \t]*:[ \t]*"[^"]*"/) {
+        v = $0
+        sub(/^[^:]*:[ \t]*"/, "", v)
+        sub(/".*/, "", v)
+        print v
+        exit
+      }
+      line = $0
+      depth += gsub(/\{/, "{", line) - gsub(/\}/, "}", line)
+    }
+  ' package.json)
+
+  if [ -z "$version" ]; then
+    echo "[nrc] failed to read version from package.json" >&2
+    return 1
+  fi
+
+  if git rev-parse -q --verify "refs/tags/$version" >/dev/null 2>&1 ||
+     git rev-parse -q --verify "refs/tags/v$version" >/dev/null 2>&1; then
+    echo "[nrc] $(basename "$PWD")@$version -> increment release"
+    npm run release -- --ci --npm.skipChecks "$@"
+  else
+    echo "[nrc] $(basename "$PWD")@$version -> publish as-is (--no-increment)"
+    npm run release -- --no-increment --ci --npm.skipChecks "$@"
+  fi
+}
+
 # version
 # alias nv='npm version';
 alias nvp='npm version patch'

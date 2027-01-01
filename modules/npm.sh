@@ -32,7 +32,9 @@ nrcip() {
     echo "[nrcip] failed to read version from package.json" >&2
     return 1
   fi
-  if git rev-parse -q --verify "refs/tags/$version" >/dev/null 2>&1; then
+  # release-it tagName defaults to "${version}", but some repos configure "v${version}"
+  if git rev-parse -q --verify "refs/tags/$version" >/dev/null 2>&1 ||
+     git rev-parse -q --verify "refs/tags/v$version" >/dev/null 2>&1; then
     echo "[nrcip] $(basename "$PWD")@$version -> increment release"
     npm run release -- --ci --npm.skipChecks "$@"
   else

@@ -22,6 +22,9 @@ alias nrcip1='proxy npm run release -- --no-increment --ci --npm.skipChecks'
 alias nrcip2='proxy npm run release -- --ci --npm.skipChecks'
 alias nrp='npm run publish'
 
+# clear a stale alias with the same name from an older shell before redefining it as a function
+unalias nrcip 2>/dev/null || true
+
 nrcip() {
   local version
   version=$(node -p "require('./package.json').version")
